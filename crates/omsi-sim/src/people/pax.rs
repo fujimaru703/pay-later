@@ -184,6 +184,8 @@ pub struct Pax {
     /// Only a card to touch there, not money to pay; and how long the hand is still held
     /// out (`fare_gesture`).
     pub taps_out: bool,
+    /// Where the notes go at the fare box they stand at (bus frame).
+    pub changer_at: Vec3,
     pub held_out: f32,
     /// This time is the last: then to the exit.
     pub last_tap: bool,
@@ -338,6 +340,7 @@ impl Pax {
             changes_early: false,
             money_trip: Default::default(),
             taps_out: false,
+            changer_at: Vec3::ZERO,
             held_out: 0.0,
             last_tap: false,
             bad_change: false,

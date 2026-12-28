@@ -49,7 +49,8 @@ impl PeopleSim {
             self.moved_at = self.time;
         }
         let p = self.pax(i).unwrap();
-        let (Some(seat), Some(to)) = (p.seat, bn.cabin.money_point) else {
+        let (Some(seat), Some(to)) = (p.seat, bn.cabin.change_point.or(bn.cabin.money_point))
+        else {
             return false;
         };
         let id = self.people[i].id;

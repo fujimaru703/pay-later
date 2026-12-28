@@ -6,7 +6,7 @@
 use super::*;
 
 /// How long the hand is held out (s).
-const HELD_OUT: f32 = 0.9;
+const HELD_OUT: f32 = 1.2;
 /// A validator this near (m) is what the hand goes to; else it goes to where a reader
 /// would be: this far to the right, ahead and up of the passenger (m).
 const DEVICE_NEAR: f32 = 1.2;
@@ -19,6 +19,17 @@ pub struct Reach {
     pub boarding: bool,
     /// Getting off, at the fare box, or at the door of a bus without one.
     pub getting_off: bool,
+}
+
+impl Pax {
+    /// Done at the fare box for now, and waiting where they are. What the hand went to is
+    /// their target no more: standing (state 7) somebody takes the height of it, and stood
+    /// on top of the box.
+    pub(super) fn stands_here(&mut self) {
+        (self.target, self.target_bus) = (self.pos, true);
+        self.target_yaw = self.yaw;
+        (self.st, self.smooth) = (7, false);
+    }
 }
 
 impl PeopleSim {
@@ -66,7 +77,7 @@ impl PeopleSim {
             (p.st, p.pax_state) = (5, 1.0);
         } else if !p.last_tap {
             // (still waiting at the fare box)
-            p.st = 7;
+            p.stands_here();
         } else {
             (p.st, p.pax_state) = (5, 1.0);
             (p.taps_out, p.fare_due, p.last_tap) = (false, false, false);
@@ -89,32 +100,37 @@ impl PeopleSim {
         }
     }
 
-    /// The validator, card reader or ticket machine by `here` (bus frame).
-    fn device_near(here: Vec3, bn: &BusNow) -> Option<Vec3> {
-        (bn.cabin.nearest_stamper(here))
-            .and_then(|k| bn.cabin.stampers.get(k))
-            .map(|s| s.1)
-            .filter(|at| (*at - here).truncate().length() < DEVICE_NEAR)
+    /// The machine by `here` (bus frame) that passenger `i` uses. In a bus with several by
+    /// the door the first is the card reader and the last the ticket machine, which is for
+    /// whoever pays in cash.
+    fn device_near(&self, i: usize, here: Vec3, bn: &BusNow) -> Option<Vec3> {
+        let mut near = (bn.cabin.stampers.iter().map(|s| s.1))
+            .filter(|at| (*at - here).truncate().length() < DEVICE_NEAR);
+        let cash = (self.pax(i)).is_some_and(|p| p.fare_due && !p.taps_out);
+        if cash { near.last() } else { near.next() }
     }
 
-    /// Whether the path point passenger `i` of `bn` walks to is nearer to the machine by the
-    /// door than they are.
+    /// Whether passenger `i`, getting into `bn`, still walks up to the machine: from outside
+    /// the door to the first step at least, and on while the next path point is nearer to it.
     fn walks_up_to_the_device(&self, i: usize, bn: &BusNow) -> bool {
         let p = self.pax(i).unwrap();
         let here = p.pos.as_vec3();
-        let next = p.pt.and_then(|k| bn.cabin.graph.points.get(k));
-        match (Self::device_near(here, bn), next) {
-            (Some(at), Some(next)) => {
-                (at - *next).truncate().length() + 0.05 < (at - here).truncate().length()
-            }
-            _ => false,
+        let Some((k, next)) = (p.pt).and_then(|k| Some((k, *bn.cabin.graph.points.get(k)?))) else {
+            return false;
+        };
+        let left = (next - here).truncate().length();
+        if left > 0.15 && bn.cabin.entries.iter().any(|d| d.point == Some(k)) {
+            return true;
         }
+        self.device_near(i, next, bn).is_some_and(|at| {
+            (at - next).truncate().length() + 0.05 < (at - here).truncate().length()
+        })
     }
 
     /// Where passenger `i` of `bn` holds their hand out to (bus frame).
     pub(super) fn device_or_hand(&self, i: usize, bn: &BusNow) -> Vec3 {
         let p = self.pax(i).unwrap();
-        let near = Self::device_near(p.pos.as_vec3(), bn);
+        let near = self.device_near(i, p.pos.as_vec3(), bn);
         near.unwrap_or_else(|| {
             let (s, c) = p.yaw.sin_cos();
             let (right, ahead, up) = HAND;
@@ -143,13 +159,13 @@ impl PeopleSim {
 
     /// Somebody waiting at the fare box holds out their hand once more, and goes on waiting:
     /// a note into the changer, the card onto the reader. False when they are not there.
-    pub(super) fn reach_at_the_box(&mut self, i: usize) -> bool {
+    pub(super) fn reach_at_the_box(&mut self, i: usize, changer: bool) -> bool {
         if !self.waits_at_the_box(i) {
             return false;
         }
         let p = self.pax_mut(i).unwrap();
         // (where they looked for it: `pay_getting_off` turns them to the box)
-        let at = p.reach_at;
+        let at = if changer { p.changer_at } else { p.reach_at };
         self.hold_out(i, at);
         true
     }

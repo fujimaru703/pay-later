@@ -181,6 +181,12 @@ fn a_card_is_touched_stepping_in_and_again_at_the_fare_box() {
     r.task(Task::InBusToPlace);
     let world = crate::world_data::WorldData::default();
     let gesture = |r: &mut Ride, dt: f32| r.h.fare_gesture(0, dt, &world, &r.bus, &r.ix);
+    // (stepped in: not while they are still on the pavement)
+    let on_it = r.bus[0].cabin.graph.points[0].as_dvec3();
+    r.pax().pt = Some(0);
+    r.pax().pos = on_it - DVec3::X;
+    assert!(!gesture(&mut r, 0.1), "outside");
+    r.pax().pos = on_it;
     assert!(gesture(&mut r, 0.1));
     assert_eq!((r.pax().st, r.pax().reach), (9, true), "at the reader");
     assert!(gesture(&mut r, 5.0), "done");
@@ -231,6 +237,8 @@ fn a_plugin_has_them_wait_at_the_fare_box_for_the_driver() {
     let world = crate::world_data::WorldData::default();
     assert!(r.h.fare_gesture(0, 5.0, &world, &r.bus, &r.ix));
     assert!(r.h.waits_at_the_box(0), "still there");
+    let p = r.pax();
+    assert_eq!(p.target, p.pos, "on the floor, not up on the box");
     let fare = TicketChange {
         price: Some(1.9),
         wait: Some(false),

@@ -561,6 +561,7 @@ pub(crate) fn set_ticket(
             },
         ),
         reach_now: c.reach_now,
+        at_changer: c.at_changer,
         wait: c.wait,
     };
     h.set_ticket(id, &change, by).map_err(str::to_string)

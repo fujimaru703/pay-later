@@ -299,6 +299,7 @@ impl TicketCall {
             payment: None,
             reach: None,
             reach_now: false,
+            at_changer: false,
             wait: None,
         }
     }

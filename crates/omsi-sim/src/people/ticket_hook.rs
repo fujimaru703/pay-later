@@ -65,6 +65,8 @@ pub struct TicketChange {
     pub reach: Option<Reach>,
     /// Hold out the hand now, waiting at the fare box (`wait`).
     pub reach_now: bool,
+    /// That one to the slot for notes.
+    pub at_changer: bool,
     /// Wait at the fare box on the way out until it is taken back: the driver sees to
     /// something first.
     pub wait: Option<bool>,
@@ -361,7 +363,7 @@ impl PeopleSim {
                 }
             }
         }
-        if c.reach_now && !self.reach_at_the_box(i) {
+        if c.reach_now && !self.reach_at_the_box(i, c.at_changer) {
             return Err("not waiting at the fare box");
         }
         let pack_price = ticket.map(|t| self.pack_ticket(t).1);

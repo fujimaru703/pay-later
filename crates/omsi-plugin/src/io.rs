@@ -1082,6 +1082,8 @@ pub struct TicketChange {
     pub reach: Option<(bool, bool)>,
     /// ... or now, waiting at the fare box; and whether they are to wait there.
     pub reach_now: bool,
+    /// That one to the slot for notes (`reach` "changer").
+    pub at_changer: bool,
     pub wait: Option<bool>,
 }
 
