@@ -7,13 +7,16 @@
 //! a fare by the distance), kept with the passenger until they pay.
 //!
 //! With `change_machine` the desk is a fare box: it takes the exact fare and gives no change,
-//! so whoever lacks the coins changes a note at it first, which takes them a moment.
+//! so whoever lacks the coins changes a note at it first, which takes them a moment. Half
+//! of them do it on the way, while the bus stands in the traffic (`money_trip`).
 
 use super::*;
 
-/// How many of the passengers have to change money first, and how long it takes them (s).
-const LACKS_COINS: f64 = 0.3;
-const CHANGING: f32 = 4.0;
+/// How many of the passengers have to change money first, how many of those do it on the
+/// way, and how long it takes them (s).
+const LACKS_COINS: f64 = 0.4;
+const CHANGES_EARLY: f64 = 0.5;
+pub(super) const CHANGING: f32 = 4.0;
 /// Steps at the desk before those of `desk_sale` (`Pax::sub`, from 3): to the change
 /// machine once it is free, and at it.
 const TO_CHANGE: u8 = 1;
@@ -22,7 +25,7 @@ const AT_CHANGE: u8 = 2;
 impl PeopleSim {
     /// The path point of the player's cash desk, for somebody at path point `from` of the
     /// bus: none in a section of its own without a desk.
-    fn fare_point(&self, bn: &BusNow, from: Option<usize>) -> Option<usize> {
+    pub(super) fn fare_point(&self, bn: &BusNow, from: Option<usize>) -> Option<usize> {
         let desk = bn.cabin.sale.and_then(|s| s.0);
         bn.cabin
             .in_group(vec![desk], bn.cabin.group_at(from))
@@ -47,10 +50,13 @@ impl PeopleSim {
     pub(super) fn keep_fare_for_the_exit(&mut self, i: usize, bn: &BusNow) -> u8 {
         let from = self.pax(i).and_then(|p| p.pt);
         let due = self.pays_getting_off(i, bn) && self.fare_point(bn, from).is_some();
+        let lacks = due && self.change_machine && self.rand_f() < LACKS_COINS;
+        let early = lacks && self.rand_f() < CHANGES_EARLY;
         let Some(p) = self.pax_mut(i) else {
             return TICKET_NONE;
         };
         p.fare_due = due;
+        (p.lacks_coins, p.changes_early) = (lacks, early);
         (p.taps_out, p.last_tap) = (false, false);
         if due {
             p.ticket = TICKET_NONE;
@@ -132,8 +138,9 @@ impl PeopleSim {
         }
         let money_point = bn.cabin.money_point;
         let pays_now = st == 7 && stands;
+        let changes = pays_now && self.change_machine && self.pax(i).unwrap().lacks_coins;
         let waits = self.waits_at_the_box(i);
-        if pays_now && (waits || self.pax(i).is_some_and(|p| p.taps_out)) {
+        if pays_now && !changes && (waits || self.pax(i).is_some_and(|p| p.taps_out)) {
             let at_desk = self
                 .fare_point(bn, self.pax(i).and_then(|p| p.pt))
                 .is_some();
@@ -147,7 +154,6 @@ impl PeopleSim {
             self.pax_mut(i).unwrap().last_tap = true;
             return true;
         }
-        let changes = pays_now && self.change_machine && self.rand_f() < LACKS_COINS;
         let p = self.pax_mut(i).unwrap();
         p.short = !stands;
         if pays_now {
@@ -184,8 +190,16 @@ impl PeopleSim {
             }
             AT_CHANGE if timer > 0.0 => true,
             AT_CHANGE => {
+                let hook = self.ticket_hook;
                 let p = self.pax_mut(i).unwrap();
                 (p.sub, p.timer, p.reach) = (3, 0.0, false);
+                p.lacks_coins = false;
+                if hook && p.plugin().wait {
+                    // the money is right now: on to the box, where the driver is waited for
+                    (p.sub, p.st, p.smooth) = (0, 7, false);
+                    self.desk_busy = None;
+                    return true;
+                }
                 false
             }
             _ => false,

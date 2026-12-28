@@ -177,6 +177,10 @@ pub struct Pax {
     pub paid: f32,
     /// The fare is still to pay, at the desk on the way out (`pay_on_exit`).
     pub fare_due: bool,
+    /// They have to change a note for it first, and do so on the way (`money_trip`).
+    pub lacks_coins: bool,
+    pub changes_early: bool,
+    pub money_trip: super::money_trip::MoneyTrip,
     /// Only a card to touch there, not money to pay; and how long the hand is still held
     /// out (`fare_gesture`).
     pub taps_out: bool,
@@ -330,6 +334,9 @@ impl Pax {
             price: 0.0,
             paid: 0.0,
             fare_due: false,
+            lacks_coins: false,
+            changes_early: false,
+            money_trip: Default::default(),
             taps_out: false,
             held_out: 0.0,
             last_tap: false,
@@ -388,6 +395,12 @@ impl Pax {
     /// again there.
     pub(super) fn just_boarded(&self, km: f64) -> bool {
         self.boarded_km.is_some_and(|at| km - at < 0.03)
+    }
+
+    /// Their note is in the machine of the fare box (`pay_on_exit`, `money_trip`).
+    pub fn changes_money(&self) -> bool {
+        self.money_trip == super::money_trip::MoneyTrip::Changing
+            || (self.task == Task::InBusToExit && self.st == 9 && self.sub == 2)
     }
 
     pub fn wants_stop_at(&mut self, stop: &RequestStop, bus_pos: DVec3, departing: bool) -> bool {

@@ -140,6 +140,7 @@ pub mod aisle_room;
 pub mod fare_gesture;
 mod floor_room;
 pub mod make_room;
+pub mod money_trip;
 mod near_stop;
 mod pay_on_exit;
 mod till;

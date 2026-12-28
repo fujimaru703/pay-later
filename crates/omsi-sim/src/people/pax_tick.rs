@@ -279,6 +279,7 @@ impl PeopleSim {
         self.pax_move(i, dt, dt_ms, world, buses, bus_ix);
         // (`pay_on_exit`: nobody gets off before the fare is paid)
         if !self.fare_gesture(i, dt, world, buses, bus_ix)
+            && !self.money_trip(i, buses, bus_ix, at_stops, world)
             && !self.sits_until_it_stands(i, buses, bus_ix, at_stops)
             && !self.pay_getting_off(
                 i,
@@ -509,6 +510,7 @@ impl PeopleSim {
             }
         };
         let wheelchair = self.people[i].carry == Carry::Wheelchair;
+        let mind_steps = self.pay_on_exit;
         let p = self.pax_mut(i).unwrap();
         // (a wheelchair does not squeeze past anybody: it waits, and they make room)
         if block == PIECE_BEHIND && p.squeeze <= 0.0 {
@@ -552,7 +554,7 @@ impl PeopleSim {
                 slope = if h > 0.0 { d.z / h } else { f64::INFINITY };
             }
             p.speed_des = if block < 2 {
-                p.walk_speed * carry_pace
+                p.walk_speed * carry_pace * step_pace(mind_steps, slope)
             } else {
                 0.0
             };
@@ -791,6 +793,18 @@ impl PeopleSim {
             && fs.dot(fo) > 0.2
             && d.dot(fo) > 0.0
     }
+}
+
+/// The share of the walking pace kept on a way as steep as `slope` (rise over run): steps
+/// are climbed at less than half of it and gone down at a third, ramps and level floors
+/// walked at all of it. OMSI takes the steps of a bus as fast as its aisle, so it stays that
+/// way unless `mind_steps`.
+fn step_pace(mind_steps: bool, slope: f64) -> f32 {
+    if !mind_steps || !slope.is_finite() {
+        return 1.0;
+    }
+    let least = if slope < 0.0 { 0.3 } else { 0.4 };
+    (1.0 - (slope.abs() - 0.25) * 1.6).clamp(least, 1.0) as f32
 }
 
 /// `Pax::block` of somebody who keeps the length of what they push off the one ahead.

@@ -563,6 +563,8 @@ pub struct PeopleSim {
     /// With `pay_on_exit`: the desk is a fare box, which takes the exact fare; some change
     /// money at it first. Set by the app from the settings.
     pub change_machine: bool,
+    /// When the player's bus last moved (`time`, `money_trip`).
+    pub moved_at: f64,
     /// The riders get up only once the bus stands at their stop (`stay_seated`). Set by the
     /// app from the settings.
     pub stay_seated: bool,

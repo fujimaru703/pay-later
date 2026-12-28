@@ -439,6 +439,7 @@ fn person_state(p: &omsi_sim::people::Person, waits: bool) -> &'static str {
         // (stepping away from the bus it got off, to stand clear of the door)
         State::Leaving { .. } => "stepping_off",
         State::Pax(x) => match x.task {
+            _ if x.changes_money() => "changing",
             _ if x.held_out > 0.0 => "reaching",
             Task::WaitingForBus => "waiting",
             Task::ToBus => "to_bus",

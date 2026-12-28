@@ -42,6 +42,10 @@ impl PeopleSim {
             return false;
         };
         if left <= 0.0 {
+            // (up to the machine first: held out from the first step it did not reach it)
+            if bn.id == BusId::Player && self.walks_up_to_the_device(i, bn) {
+                return false;
+            }
             self.forget_reach(i, true);
             // (nobody with a wheelchair, a pram or a rollator: they keep their hands on it)
             if bn.id != BusId::Player || self.people[i].carry.stands() {
@@ -85,14 +89,32 @@ impl PeopleSim {
         }
     }
 
+    /// The validator, card reader or ticket machine by `here` (bus frame).
+    fn device_near(here: Vec3, bn: &BusNow) -> Option<Vec3> {
+        (bn.cabin.nearest_stamper(here))
+            .and_then(|k| bn.cabin.stampers.get(k))
+            .map(|s| s.1)
+            .filter(|at| (*at - here).truncate().length() < DEVICE_NEAR)
+    }
+
+    /// Whether the path point passenger `i` of `bn` walks to is nearer to the machine by the
+    /// door than they are.
+    fn walks_up_to_the_device(&self, i: usize, bn: &BusNow) -> bool {
+        let p = self.pax(i).unwrap();
+        let here = p.pos.as_vec3();
+        let next = p.pt.and_then(|k| bn.cabin.graph.points.get(k));
+        match (Self::device_near(here, bn), next) {
+            (Some(at), Some(next)) => {
+                (at - *next).truncate().length() + 0.05 < (at - here).truncate().length()
+            }
+            _ => false,
+        }
+    }
+
     /// Where passenger `i` of `bn` holds their hand out to (bus frame).
     pub(super) fn device_or_hand(&self, i: usize, bn: &BusNow) -> Vec3 {
         let p = self.pax(i).unwrap();
-        let here = p.pos.as_vec3();
-        let near = (bn.cabin.nearest_stamper(here))
-            .and_then(|k| bn.cabin.stampers.get(k))
-            .map(|s| s.1)
-            .filter(|at| (*at - here).truncate().length() < DEVICE_NEAR);
+        let near = Self::device_near(p.pos.as_vec3(), bn);
         near.unwrap_or_else(|| {
             let (s, c) = p.yaw.sin_cos();
             let (right, ahead, up) = HAND;

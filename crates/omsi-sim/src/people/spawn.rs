@@ -251,6 +251,7 @@ impl PeopleSim {
             no_ticket: false,
             pay_on_exit: false,
             change_machine: false,
+            moved_at: 0.0,
             stay_seated: false,
             fares_no_ticket: 0,
             board_when_stopped: false,
