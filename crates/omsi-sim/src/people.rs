@@ -130,15 +130,19 @@ mod given_bus_tests;
 mod ramp_doors;
 mod ride_back;
 mod seat_change;
+mod stay_seated;
 mod stop_share;
 mod tip_up;
 pub use access::AccessPhase;
 #[rustfmt::skip]
 pub mod money;
 pub mod aisle_room;
+pub mod fare_gesture;
 mod floor_room;
 pub mod make_room;
+pub mod money_trip;
 mod near_stop;
+mod pay_on_exit;
 mod till;
 #[rustfmt::skip]
 pub mod world;
@@ -178,6 +182,10 @@ mod button_door_tests;
 #[cfg(test)]
 #[rustfmt::skip]
 mod no_ticket_tests;
+#[cfg(test)]
+mod pay_on_exit_tests;
+#[cfg(test)]
+mod stay_seated_tests;
 #[cfg(test)]
 #[rustfmt::skip]
 mod late_tolerance_tests;

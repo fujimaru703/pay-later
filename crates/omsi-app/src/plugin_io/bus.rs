@@ -431,7 +431,7 @@ pub(crate) fn light_entered(app: &App) -> Option<op::EnteredLight> {
 
 // --- the people --------------------------------------------------------------------------
 
-fn person_state(p: &omsi_sim::people::Person) -> &'static str {
+fn person_state(p: &omsi_sim::people::Person, waits: bool) -> &'static str {
     match &p.state {
         State::Strolling(_) => "strolling",
         State::Idle => "idle",
@@ -439,10 +439,13 @@ fn person_state(p: &omsi_sim::people::Person) -> &'static str {
         // (stepping away from the bus it got off, to stand clear of the door)
         State::Leaving { .. } => "stepping_off",
         State::Pax(x) => match x.task {
+            _ if x.changes_money() => "changing",
+            _ if x.held_out > 0.0 => "reaching",
             Task::WaitingForBus => "waiting",
             Task::ToBus => "to_bus",
             Task::WalkingToBus => "boarding",
             Task::InBusToPlace => "riding",
+            Task::InBusToExit if waits => "at_fare_box",
             Task::InBusToExit => "leaving",
             Task::WalkingToBusstop => "to_stop",
             Task::SittingInBus => "seated",
@@ -458,7 +461,8 @@ pub(crate) fn people(app: &App) -> Vec<op::Person> {
     };
     h.people
         .iter()
-        .map(|p| {
+        .enumerate()
+        .map(|(i, p)| {
             let pax = match &p.state {
                 State::Pax(x) => Some(x),
                 _ => None,
@@ -467,7 +471,7 @@ pub(crate) fn people(app: &App) -> Vec<op::Person> {
             op::Person {
                 id: p.id,
                 pos: [p.position.x, p.position.y, p.position.z],
-                state: person_state(p),
+                state: person_state(p, h.waits_at_the_box(i)),
                 aboard: p.inside(BusId::Player),
                 in_ai_bus: match p.place {
                     Place::Bus(BusId::Ai(id), _) => Some(id),
@@ -516,7 +520,8 @@ fn pax_ticket(h: &PeopleSim, x: &Pax) -> op::PaxTicket {
         || (x.inside.is_some()
             && x.task == Task::InBusToPlace
             && x.ticket == TICKET_BUY
-            && x.sub < 4);
+            && x.sub < 4)
+        || (x.fare_due && x.task == Task::InBusToExit && x.st != 9);
     op::PaxTicket {
         kind,
         index: x.ticket_id,
@@ -549,6 +554,15 @@ pub(crate) fn set_ticket(
         voice: c.voice.clone(),
         tag: c.tag.clone(),
         payment: c.payment,
+        reach: c.reach.map(
+            |(boarding, getting_off)| omsi_sim::people::fare_gesture::Reach {
+                boarding,
+                getting_off,
+            },
+        ),
+        reach_now: c.reach_now,
+        at_changer: c.at_changer,
+        wait: c.wait,
     };
     h.set_ticket(id, &change, by).map_err(str::to_string)
 }

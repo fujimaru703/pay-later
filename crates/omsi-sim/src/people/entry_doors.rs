@@ -178,6 +178,7 @@ impl PeopleSim {
             .collect();
         // on the bay's path the ticket is already dealt with (see `set_task`)
         let is_buying = p.ticket == TICKET_BUY
+            && !self.pays_getting_off(i, bn)
             && !(access_point.is_some()
                 || (self.wheelchair(i) && p.seat.is_some_and(|k| bn.cabin.bay_path(k).is_some())));
         // A buyer skips the `{noticketsale}` doors only as `omsi_nearest` does (sub_625b98

@@ -557,6 +557,17 @@ pub struct PeopleSim {
     /// goes to their place instead of waiting at the desk for a ticket - and no ticket
     /// sound or ticket hand-over is made. Set by the app from the settings.
     pub no_ticket: bool,
+    /// The fare is paid at the desk when getting off, not when getting in (`pay_on_exit`).
+    /// Set by the app from the settings.
+    pub pay_on_exit: bool,
+    /// With `pay_on_exit`: the desk is a fare box, which takes the exact fare; some change
+    /// money at it first. Set by the app from the settings.
+    pub change_machine: bool,
+    /// When the player's bus last moved (`time`, `money_trip`).
+    pub moved_at: f64,
+    /// The riders get up only once the bus stands at their stop (`stay_seated`). Set by the
+    /// app from the settings.
+    pub stay_seated: bool,
     /// How passengers board (`boarding` in the settings): `auto` - pay and take the
     /// ticket by themselves after a moment; `pay` - wait at the desk for the driver to
     /// sell it (and show a pass after `PAY_PATIENCE`); `walk` - no cash desk at all.

@@ -6,7 +6,7 @@ use super::*;
 use omsi_content::Currency;
 
 /// A cash desk's money: half-euro, ten and one cent coins, no notes.
-fn money() -> Money {
+pub(super) fn money() -> Money {
     let mut m = Money::new(Path::new("/nonexistent"), "money.cfg");
     m.currency = Some(Currency {
         path: Default::default(),
@@ -23,7 +23,7 @@ fn money() -> Money {
 }
 
 /// The bus's ticket pack: tickets with a price, so the sale asks for money.
-fn pack() -> omsi_content::tickets::TicketPack {
+pub(super) fn pack() -> omsi_content::tickets::TicketPack {
     let t = |name: &str, value: f32| omsi_content::tickets::Ticket {
         name: name.into(),
         age_min: 14,
@@ -39,7 +39,7 @@ fn pack() -> omsi_content::tickets::TicketPack {
 }
 
 /// The player's bus with a cash desk and a money point on it.
-fn player_bus(tag: &str) -> BusNow {
+pub(super) fn player_bus(tag: &str) -> BusNow {
     let dir = std::env::temp_dir().join(format!("omsi-no-ticket-bus-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("test.bus"), "[boundingbox]\n2.5\n12\n3\n0\n0\n1.5\n\n[passengercabin]\ncabin.cfg\n\n[paths]\npaths.cfg\n").unwrap();

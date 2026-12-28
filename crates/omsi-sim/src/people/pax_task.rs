@@ -181,7 +181,7 @@ impl PeopleSim {
                     // (the tickets are the player's affair: the others of the town have theirs)
                     p.ticket = TICKET_NONE;
                 }
-                let ticket = p.ticket;
+                let ticket = self.keep_fare_for_the_exit(i, bn);
                 // on the bay's path the ticket counts as dealt with: no validator
                 // or cash desk across the saloon for a wheelchair
                 let on_path = wheelchair && self.fill_access_path(i, bn, false);
@@ -523,6 +523,7 @@ impl PeopleSim {
             if let Some(k) = p.seat.take() {
                 self.free_seat(bn.id, k);
             }
+            self.aim_at_the_desk(i, bn);
         }
     }
     /// sub_62a628: along the paths to the place reserved.

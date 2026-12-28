@@ -165,6 +165,30 @@ fn ticket_change(t: &Value) -> Result<TicketChange, ApiError> {
                     .ok_or_else(|| bad("payment", "a number of 0 or more"))
             })
             .transpose()?,
+        reach_now: matches!(
+            field("reach").and_then(|v| v.to_text()).as_deref(),
+            Some("now" | "changer")
+        ),
+        at_changer: field("reach").and_then(|v| v.to_text()).as_deref() == Some("changer"),
+        wait: field("wait")
+            .map(|v| match v {
+                Value::Bool(b) => Ok(*b),
+                _ => Err(bad("wait", "true or false")),
+            })
+            .transpose()?,
+        reach: field("reach")
+            .filter(|v| !matches!(v.to_text().as_deref(), Some("now" | "changer")))
+            .map(|v| match v.to_text().as_deref() {
+                Some("none") => Ok((false, false)),
+                Some("in") => Ok((true, false)),
+                Some("out") => Ok((false, true)),
+                Some("both") => Ok((true, true)),
+                _ => Err(bad(
+                    "reach",
+                    "\"none\", \"in\", \"out\", \"both\", \"now\" or \"changer\"",
+                )),
+            })
+            .transpose()?,
     })
 }
 
@@ -446,7 +470,7 @@ pub static FNS: &[ApiFn] = &[
         "people",
         [p("id", "integer"), p("ticket", "table")],
         "true, or false and the reason",
-        "Changes the ticket of a passenger boarding the player's bus (the `passenger_ticket` event names them): `{kind, ticket, name, price, payment, voice, tag}`, each optional. `kind` (`\"none\"`: a pass, `\"stamp\"`, `\"buy\"`) can only be changed until they are in the bus; `ticket` selects another ticket from the pack (starting at 1, with its name and price; a buyer must have a ticket: 0 is refused, and a buyer created without `ticket` gets the pack's ticket for their age). `name` and `price` set the ticket name and ticket price, respectively, until the passenger has asked at the cash desk. `payment` specifies the amount of money handed over for a ticket purchase; it does not change the ticket price and is raised to at least the ticket price. It must be set before the passenger reaches the cash desk. If the currency's denominations cannot represent the requested amount exactly, the amount handed over may be higher. `voice` selects a line from the passenger's voice folder to use instead of `Ticket_<n>_<k>` (`\"Zone_4\"` selects `Zone_4.wav`; if the file is missing, the usual line is used; `\"\"` also falls back to the usual line), until the passenger has asked at the cash desk. `tag` is plugin-defined text kept with the person (`people.get`), and can be set at any time. Returns `false` and the reason when nothing changed.",
+        "Changes the ticket of a passenger boarding the player's bus (the `passenger_ticket` event names them): `{kind, ticket, name, price, payment, voice, tag, reach, wait}`, each optional. `kind` (`\"none\"`: a pass, `\"stamp\"`, `\"buy\"`) can only be changed until they are in the bus; `ticket` selects another ticket from the pack (starting at 1, with its name and price; a buyer must have a ticket: 0 is refused, and a buyer created without `ticket` gets the pack's ticket for their age). `name` and `price` set the ticket name and ticket price, respectively, until the passenger has asked at the cash desk. `payment` specifies the amount of money handed over for a ticket purchase; it does not change the ticket price and is raised to at least the ticket price. It must be set before the passenger reaches the cash desk. If the currency's denominations cannot represent the requested amount exactly, the amount handed over may be higher. `voice` selects a line from the passenger's voice folder to use instead of `Ticket_<n>_<k>` (`\"Zone_4\"` selects `Zone_4.wav`; if the file is missing, the usual line is used; `\"\"` also falls back to the usual line), until the passenger has asked at the cash desk. `tag` is plugin-defined text kept with the person (`people.get`), and can be set at any time. `reach` (\"in\", \"out\", \"both\" or \"none\") has them hold out a hand, as to a card reader or a ticket machine, on stepping in, on getting off (at the cash desk, or at the door of a bus without one) or both. `wait` (true) keeps somebody who pays or reaches out on the way out standing there until it is set to false, for the driver to see to something first: their `state` is \"at_fare_box\" meanwhile (\"reaching\" with the hand out, \"changing\" while they change a note first), `price` can still be changed, and `reach` \"now\" has them hold out a hand once more (\"changer\": to the slot for notes). Returns `false` and the reason when nothing changed.",
         TICKETS,
         TrafficWrite,
         true,

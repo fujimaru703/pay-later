@@ -156,6 +156,8 @@ pub struct Pax {
     /// to get off. The stop and its request distance are settled when that leg begins.
     pub stop_request_random: f64,
     pub stop_request_at: Option<(i64, f64)>,
+    /// The stop they have asked for from their seat (`stay_seated`).
+    pub asked_for: Option<i64>,
     /// Put aboard without a destination by a saved game (`seed_riders`): one is drawn from
     /// the stops left on the player's trip once there is a duty (`restored_dest`). Riding
     /// 1..20 km instead, they stayed aboard where everybody gets off (#4406).
@@ -173,6 +175,20 @@ pub struct Pax {
     pub ticket_id: u8,
     pub price: f32,
     pub paid: f32,
+    /// The fare is still to pay, at the desk on the way out (`pay_on_exit`).
+    pub fare_due: bool,
+    /// They have to change a note for it first, and do so on the way (`money_trip`).
+    pub lacks_coins: bool,
+    pub changes_early: bool,
+    pub money_trip: super::money_trip::MoneyTrip,
+    /// Only a card to touch there, not money to pay; and how long the hand is still held
+    /// out (`fare_gesture`).
+    pub taps_out: bool,
+    /// Where the notes go at the fare box they stand at (bus frame).
+    pub changer_at: Vec3,
+    pub held_out: f32,
+    /// This time is the last: then to the exit.
+    pub last_tap: bool,
     pub bad_change: bool,
     pub sub: u8,
     pub taking_ticket: Option<usize>,
@@ -310,6 +326,7 @@ impl Pax {
             boarded_km: None,
             stop_request_random,
             stop_request_at: None,
+            asked_for: None,
             restored: false,
             rides_back: None,
             seat: None,
@@ -318,6 +335,14 @@ impl Pax {
             ticket_id: 0,
             price: 0.0,
             paid: 0.0,
+            fare_due: false,
+            lacks_coins: false,
+            changes_early: false,
+            money_trip: Default::default(),
+            taps_out: false,
+            changer_at: Vec3::ZERO,
+            held_out: 0.0,
+            last_tap: false,
             bad_change: false,
             sub: 0,
             taking_ticket: None,
@@ -373,6 +398,12 @@ impl Pax {
     /// again there.
     pub(super) fn just_boarded(&self, km: f64) -> bool {
         self.boarded_km.is_some_and(|at| km - at < 0.03)
+    }
+
+    /// Their note is in the machine of the fare box (`pay_on_exit`, `money_trip`).
+    pub fn changes_money(&self) -> bool {
+        self.money_trip == super::money_trip::MoneyTrip::Changing
+            || (self.task == Task::InBusToExit && self.st == 9 && self.sub == 2)
     }
 
     pub fn wants_stop_at(&mut self, stop: &RequestStop, bus_pos: DVec3, departing: bool) -> bool {
