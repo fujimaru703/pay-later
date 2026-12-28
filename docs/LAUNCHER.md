@@ -802,6 +802,7 @@ menus.
 | `milezero` | the MileZero radio card over the navigator | off |
 | `milezero_volume` | how loud the MileZero stream plays, 0 to 1 | 0.8 |
 | `pax_no_ticket` | the fare is paid without a ticket | off |
+| `pax_pay_on_exit` | *Pay when getting off*: who would buy a ticket goes straight to their place and pays at the cash desk on the way out, once the bus stands at the stop; the front door needs an `[exit]` for them to leave there | off |
 | `pax_late_tolerance_min` | minutes late before boarders complain; 0 off; a map's `[pax_late_tolerance_min]` overrides it | 5 |
 | `pax_free_drive` | stops fill in free drive: `auto`, `on`, `off` | `auto` |
 | `pax_board_when_stopped` | people walk to the bus only once it stands with a door open | off |

@@ -201,6 +201,9 @@ impl PeopleSim {
         let p = self.pax(i).unwrap().clone();
         // the game plays the driver in `auto` boarding (a setting; OMSI has no such mode)
         let auto = self.boarding.eq_ignore_ascii_case("auto");
+        // paying on the way out (`pay_on_exit`): nobody asks for a ticket or waits for one
+        let getting_off = p.fare_due && p.task == Task::InBusToExit;
+        let ticketless = self.no_ticket || getting_off;
         let id = p.ticket_id as usize;
         // (the pack's ticket, or what a plugin made of it)
         let (name, value) = self.ticket_request(&p);
@@ -273,7 +276,9 @@ impl PeopleSim {
                 return;
             }
             let k = 1 + self.rand() % 2;
-            self.say_ticket(i, id, k, p.plugin().voice.as_deref());
+            if !getting_off {
+                self.say_ticket(i, id, k, p.plugin().voice.as_deref());
+            }
             // the ticket mark is the driver's: nothing to rate where the game sells
             if !auto {
                 self.ticket_requests += 1;
@@ -283,7 +288,7 @@ impl PeopleSim {
             self.pardons = 0;
             self.pardon_max = 0;
             let pp = self.pax_mut(i).unwrap();
-            pp.talking = true;
+            pp.talking = !getting_off;
             pp.timer = 0.5;
             pp.reach = true;
             pp.sub = 4;
@@ -293,7 +298,7 @@ impl PeopleSim {
                 return;
             }
             // whether the fare keeps a ticket (#2742) - read before the passenger is borrowed
-            let keeps_ticket = !self.no_ticket;
+            let keeps_ticket = !ticketless;
             // the money on the desk (sub_7e8254)
             let point = bn.cabin.money_var.clone();
             let mut paid = value;
@@ -363,7 +368,7 @@ impl PeopleSim {
             let pp = self.pax_mut(i).unwrap();
             pp.reach = false;
             pp.taking_ticket = None;
-            if self.no_ticket {
+            if ticketless {
                 self.fares_no_ticket += 1;
             } else {
                 self.tickets_sold += 1;
@@ -372,7 +377,7 @@ impl PeopleSim {
             }
             self.ticket_cash += value;
             if let Some(ticket_type) = p.taking_ticket {
-                if !self.no_ticket {
+                if !ticketless {
                     self.sale_events
                         .push((bn.id, SaleEvent::PassengerTookTicket(ticket_type)));
                 }
@@ -428,8 +433,13 @@ impl PeopleSim {
             self.desk_busy = None;
             self.boarded += 1;
             self.served += 1;
-            self.route_to_place(i, bn);
+            // (getting off, `pay_getting_off` takes them on to the exit)
+            if !getting_off {
+                self.route_to_place(i, bn);
+            }
             let pp = self.pax_mut(i).unwrap();
+            pp.fare_due = false;
+            pp.smooth = false;
             pp.reach = false;
             pp.talking = false;
             pp.look_driver = false;

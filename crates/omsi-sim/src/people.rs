@@ -139,6 +139,7 @@ pub mod aisle_room;
 mod floor_room;
 pub mod make_room;
 mod near_stop;
+mod pay_on_exit;
 mod till;
 #[rustfmt::skip]
 pub mod world;
@@ -178,6 +179,8 @@ mod button_door_tests;
 #[cfg(test)]
 #[rustfmt::skip]
 mod no_ticket_tests;
+#[cfg(test)]
+mod pay_on_exit_tests;
 #[cfg(test)]
 #[rustfmt::skip]
 mod late_tolerance_tests;

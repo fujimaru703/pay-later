@@ -173,6 +173,8 @@ pub struct Pax {
     pub ticket_id: u8,
     pub price: f32,
     pub paid: f32,
+    /// The fare is still to pay, at the desk on the way out (`pay_on_exit`).
+    pub fare_due: bool,
     pub bad_change: bool,
     pub sub: u8,
     pub taking_ticket: Option<usize>,
@@ -318,6 +320,7 @@ impl Pax {
             ticket_id: 0,
             price: 0.0,
             paid: 0.0,
+            fare_due: false,
             bad_change: false,
             sub: 0,
             taking_ticket: None,
