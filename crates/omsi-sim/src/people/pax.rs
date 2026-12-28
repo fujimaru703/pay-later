@@ -156,6 +156,8 @@ pub struct Pax {
     /// to get off. The stop and its request distance are settled when that leg begins.
     pub stop_request_random: f64,
     pub stop_request_at: Option<(i64, f64)>,
+    /// The stop they have asked for from their seat (`stay_seated`).
+    pub asked_for: Option<i64>,
     /// Put aboard without a destination by a saved game (`seed_riders`): one is drawn from
     /// the stops left on the player's trip once there is a duty (`restored_dest`). Riding
     /// 1..20 km instead, they stayed aboard where everybody gets off (#4406).
@@ -175,6 +177,12 @@ pub struct Pax {
     pub paid: f32,
     /// The fare is still to pay, at the desk on the way out (`pay_on_exit`).
     pub fare_due: bool,
+    /// Only a card to touch there, not money to pay; and how long the hand is still held
+    /// out (`fare_gesture`).
+    pub taps_out: bool,
+    pub held_out: f32,
+    /// This time is the last: then to the exit.
+    pub last_tap: bool,
     pub bad_change: bool,
     pub sub: u8,
     pub taking_ticket: Option<usize>,
@@ -312,6 +320,7 @@ impl Pax {
             boarded_km: None,
             stop_request_random,
             stop_request_at: None,
+            asked_for: None,
             restored: false,
             rides_back: None,
             seat: None,
@@ -321,6 +330,9 @@ impl Pax {
             price: 0.0,
             paid: 0.0,
             fare_due: false,
+            taps_out: false,
+            held_out: 0.0,
+            last_tap: false,
             bad_change: false,
             sub: 0,
             taking_ticket: None,

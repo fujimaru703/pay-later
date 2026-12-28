@@ -250,6 +250,8 @@ impl PeopleSim {
             entry_doors: Default::default(),
             no_ticket: false,
             pay_on_exit: false,
+            change_machine: false,
+            stay_seated: false,
             fares_no_ticket: 0,
             board_when_stopped: false,
             board_at_standstill: false,

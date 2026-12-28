@@ -297,6 +297,9 @@ impl TicketCall {
             voice: (!a.voice.trim().is_empty()).then(|| a.voice.clone()),
             tag: None,
             payment: None,
+            reach: None,
+            reach_now: false,
+            wait: None,
         }
     }
 }

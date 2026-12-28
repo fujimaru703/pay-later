@@ -277,17 +277,32 @@ impl PeopleSim {
         }
         self.runner_step(i, dt, world, buses, bus_ix);
         self.pax_move(i, dt, dt_ms, world, buses, bus_ix);
-        self.pax_task(
-            i,
-            dt,
-            world,
-            buses,
-            bus_ix,
-            at_stops,
-            player_bus,
-            taken_ticket,
-            remove,
-        );
+        // (`pay_on_exit`: nobody gets off before the fare is paid)
+        if !self.fare_gesture(i, dt, world, buses, bus_ix)
+            && !self.sits_until_it_stands(i, buses, bus_ix, at_stops)
+            && !self.pay_getting_off(
+                i,
+                dt,
+                world,
+                buses,
+                bus_ix,
+                at_stops,
+                player_bus,
+                taken_ticket,
+            )
+        {
+            self.pax_task(
+                i,
+                dt,
+                world,
+                buses,
+                bus_ix,
+                at_stops,
+                player_bus,
+                taken_ticket,
+                remove,
+            );
+        }
         // (got off: a pedestrian now)
         let Some(p) = self.pax(i).cloned() else {
             return;

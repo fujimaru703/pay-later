@@ -94,6 +94,8 @@ impl Humans {
         self.entry_doors = EntryDoors::from_setting(&s.pax_entry_doors);
         self.no_ticket = s.pax_no_ticket;
         self.pay_on_exit = s.pax_pay_on_exit;
+        self.change_machine = s.pax_change_machine;
+        self.stay_seated = s.pax_stay_seated;
         let late_min = map.map_or(s.pax_late_tolerance_min, |g| {
             g.late_tolerance_min(s.pax_late_tolerance_min)
         });

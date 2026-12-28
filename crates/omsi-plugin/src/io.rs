@@ -1078,6 +1078,11 @@ pub struct TicketChange {
     pub tag: Option<String>,
     /// The amount of money the passenger pays (the plugin may change it, or leave it as the ticket's price).
     pub payment: Option<f32>,
+    /// Whether they hold out their hand, as to a card reader, stepping in and getting off.
+    pub reach: Option<(bool, bool)>,
+    /// ... or now, waiting at the fare box; and whether they are to wait there.
+    pub reach_now: bool,
+    pub wait: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

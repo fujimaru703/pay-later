@@ -204,6 +204,8 @@ impl PeopleSim {
         // paying on the way out (`pay_on_exit`): nobody asks for a ticket or waits for one
         let getting_off = p.fare_due && p.task == Task::InBusToExit;
         let ticketless = self.no_ticket || getting_off;
+        // a fare box takes the exact fare and keeps it: the driver has no part in it
+        let auto = auto || (getting_off && self.change_machine);
         let id = p.ticket_id as usize;
         // (the pack's ticket, or what a plugin made of it)
         let (name, value) = self.ticket_request(&p);

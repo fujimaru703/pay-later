@@ -181,8 +181,7 @@ impl PeopleSim {
                     // (the tickets are the player's affair: the others of the town have theirs)
                     p.ticket = TICKET_NONE;
                 }
-                self.keep_fare_for_the_exit(i, bn);
-                let ticket = self.pax(i).unwrap().ticket;
+                let ticket = self.keep_fare_for_the_exit(i, bn);
                 // on the bay's path the ticket counts as dealt with: no validator
                 // or cash desk across the saloon for a wheelchair
                 let on_path = wheelchair && self.fill_access_path(i, bn, false);
@@ -397,12 +396,7 @@ impl PeopleSim {
     /// `Task::InBusToExit` set up: the stop asked for, the nearest exit of their
     /// sections - and a wheelchair user waiting in the bay for the ramp instead of
     /// walking to it (see `access_alight_wait`).
-    pub(super) fn set_task_to_exit(
-        &mut self,
-        i: usize,
-        buses: &[BusNow],
-        bus_ix: &HashMap<BusId, usize>,
-    ) {
+    fn set_task_to_exit(&mut self, i: usize, buses: &[BusNow], bus_ix: &HashMap<BusId, usize>) {
         let bus = self.pax(i).unwrap().bus.or(self.pax(i).unwrap().inside);
         let Some(bn) = bus.and_then(|b| bus_ix.get(&b).map(|k| &buses[*k])) else {
             return;
@@ -699,11 +693,7 @@ impl PeopleSim {
             Task::InBusToPlace => {
                 self.task_to_place(i, dt, buses, bus_ix, world, player_bus, taken_ticket)
             }
-            Task::InBusToExit => {
-                if !self.pay_getting_off(i, dt, buses, bus_ix, at_stops, player_bus, taken_ticket) {
-                    self.task_to_exit(i, buses, bus_ix, at_stops, world, remove);
-                }
-            }
+            Task::InBusToExit => self.task_to_exit(i, buses, bus_ix, at_stops, world, remove),
             Task::WalkingToBusstop => {
                 if p.st == 3 {
                     self.set_task(i, Task::WaitingForBus, buses, bus_ix, world);

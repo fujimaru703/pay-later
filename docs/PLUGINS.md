@@ -546,6 +546,8 @@ The rules:
 - `ticket` picks another ticket of the pack, with its name, price and `GivenTicket` number. `name` and `price` alone keep the pack's number, so the bus's ticket printer and the driver's ticket key keep working.
 - A buyer always has a ticket of the pack that the driver can give. `ticket = 0` is refused for them. Somebody made a buyer without `ticket` gets the pack's ticket for their age; when the pack has none for their age, the change is refused.
 - `payment` is the money handed over. It does not change the price and is at least the price. The amount may be higher when the currency's coins and notes cannot make it exactly.
+- `reach` is only a gesture: `"in"` for a hand held out in the doorway, `"out"` for one on the way out, `"both"` for a card touched twice. It moves no money.
+- `wait = true` stops the passenger at the fare box on the way out (`state` `"at_fare_box"`) until you set it to `false`: for a driver who has to enter the fare, or to charge a card. `reach = "now"` is one more gesture meanwhile.
 - A voice line the passenger's voice folder does not have falls back to the usual `Ticket_<n>_<k>`.
 - `omsi.people.get(id)` shows the passenger's ticket now and which plugin changed it (`ticket_by`).
 

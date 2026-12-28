@@ -48,8 +48,17 @@ impl Ride {
     }
 
     fn step(&mut self) -> bool {
-        self.h
-            .pay_getting_off(0, 0.1, &self.bus, &self.ix, &self.stops, None, &mut false)
+        let world = crate::world_data::WorldData::default();
+        self.h.pay_getting_off(
+            0,
+            0.1,
+            &world,
+            &self.bus,
+            &self.ix,
+            &self.stops,
+            None,
+            &mut false,
+        )
     }
 
     fn pax(&mut self) -> &mut Pax {
@@ -113,4 +122,126 @@ fn the_fare_is_kept_for_the_way_out_and_paid_once_the_bus_stands() {
     assert_eq!(r.pax().st, 5, "on to the exit");
     assert_ne!(r.pax().pt_target, desk);
     assert!(!r.step(), "nothing left to pay");
+}
+
+#[test]
+fn money_is_changed_first_and_the_fare_box_takes_the_exact_fare() {
+    let mut r = ride("exit-change", true);
+    // (no driver's part in it, whoever sells the tickets)
+    r.h.boarding = "pay".into();
+    r.h.exact_fare = false;
+    r.h.change_machine = true;
+    r.task(Task::InBusToExit);
+    r.at_stop();
+    r.pax().st = 7;
+    assert!(r.step());
+    assert_eq!(r.pax().st, 9);
+    // one of those without the coins
+    (r.pax().sub, r.pax().timer) = (1, 0.0);
+    r.h.desk_busy = Some(99);
+    assert!(r.step());
+    assert_eq!(r.pax().sub, 1, "somebody else is at it");
+    r.h.desk_busy = None;
+    assert!(r.step());
+    assert_eq!(r.h.desk_busy, Some(1), "theirs until they have paid");
+    assert!(r.step());
+    assert_eq!((r.pax().sub, r.pax().reach), (2, true), "still changing");
+    assert_eq!(r.h.ticket_cash, 0.0);
+    let mut left = 20;
+    while r.pax().fare_due && left > 0 {
+        r.pax().timer = 0.0;
+        assert!(r.step(), "not out before the fare is paid");
+        left -= 1;
+    }
+    assert!(!r.pax().fare_due, "paid, and nobody waited for change");
+    assert!((r.h.ticket_cash - 2.7).abs() < 1e-6, "{}", r.h.ticket_cash);
+    assert_eq!(r.h.desk_busy, None);
+    assert_eq!((r.pax().task, r.pax().st), (Task::InBusToExit, 5));
+}
+
+#[test]
+fn a_card_is_touched_stepping_in_and_again_at_the_fare_box() {
+    use super::fare_gesture::Reach;
+    let mut r = ride("exit-card", true);
+    // a pass, as a plugin makes a card holder one before they step in
+    r.pax().task = Task::WalkingToBus;
+    r.pax().inside = None;
+    r.pax().fare_due = false;
+    let card = TicketChange {
+        kind: Some(TICKET_NONE),
+        reach: Some(Reach {
+            boarding: true,
+            getting_off: true,
+        }),
+        ..Default::default()
+    };
+    // (`ride` boarded them with their ticket kept for the exit)
+    r.pax().ticket = TICKET_BUY;
+    assert_eq!(r.h.set_ticket(1, &card, "ic"), Ok(()));
+    r.task(Task::InBusToPlace);
+    let world = crate::world_data::WorldData::default();
+    let gesture = |r: &mut Ride, dt: f32| r.h.fare_gesture(0, dt, &world, &r.bus, &r.ix);
+    assert!(gesture(&mut r, 0.1));
+    assert_eq!((r.pax().st, r.pax().reach), (9, true), "at the reader");
+    assert!(gesture(&mut r, 5.0), "done");
+    assert_eq!((r.pax().st, r.pax().reach), (5, false), "on to their place");
+    assert!(!gesture(&mut r, 0.1), "once");
+
+    let desk = r.desk();
+    r.task(Task::InBusToExit);
+    assert_eq!(r.pax().pt_target, desk, "by the fare box");
+    r.at_stop();
+    r.pax().st = 7;
+    assert!(r.step());
+    assert_eq!((r.pax().st, r.pax().reach), (9, true));
+    assert!(gesture(&mut r, 5.0));
+    assert!(!r.pax().fare_due && !r.pax().reach);
+    assert_eq!((r.pax().task, r.pax().st), (Task::InBusToExit, 5));
+    assert_ne!(r.pax().pt_target, desk, "to the exit");
+    assert!(!r.step());
+    assert_eq!(r.h.ticket_cash, 0.0, "no money moved");
+}
+
+#[test]
+fn a_plugin_has_them_wait_at_the_fare_box_for_the_driver() {
+    let mut r = ride("exit-wait", true);
+    r.h.ticket_hook = true;
+    r.h.money = None;
+    let ask = |r: &mut Ride, c: TicketChange| r.h.set_ticket(1, &c, "box");
+    let wait = |on: bool| TicketChange {
+        wait: Some(on),
+        ..Default::default()
+    };
+    let now = TicketChange {
+        reach_now: true,
+        ..Default::default()
+    };
+    assert_eq!(ask(&mut r, wait(true)), Ok(()));
+    assert!(ask(&mut r, now.clone()).is_err(), "not there yet");
+    r.task(Task::InBusToExit);
+    r.at_stop();
+    r.pax().st = 7;
+    for _ in 0..3 {
+        assert!(r.step());
+    }
+    assert!(r.h.waits_at_the_box(0));
+    assert_eq!(r.pax().st, 7);
+    assert_eq!(ask(&mut r, now), Ok(()));
+    assert_eq!((r.pax().st, r.pax().reach), (9, true));
+    let world = crate::world_data::WorldData::default();
+    assert!(r.h.fare_gesture(0, 5.0, &world, &r.bus, &r.ix));
+    assert!(r.h.waits_at_the_box(0), "still there");
+    let fare = TicketChange {
+        price: Some(1.9),
+        wait: Some(false),
+        ..Default::default()
+    };
+    assert_eq!(ask(&mut r, fare), Ok(()), "the fare the driver entered");
+    let mut left = 20;
+    while r.pax().fare_due && left > 0 {
+        assert!(r.step());
+        r.pax().timer = 0.0;
+        left -= 1;
+    }
+    assert!((r.h.ticket_cash - 1.9).abs() < 1e-6, "{}", r.h.ticket_cash);
 }
